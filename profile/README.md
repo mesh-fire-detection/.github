@@ -2,16 +2,16 @@
 
 We are building an experimental, open-source network for wildfire detection. Contributors help with the website, backend, radio firmware, electronics, and mechanical design.
 
-**[Pick a task](https://github.com/search?q=org%3Amesh-fire-detection+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22help+wanted%22&type=issues)** · [Project roadmap](https://github.com/mesh-fire-detection/discussions/blob/main/ROADMAP.md) · [Ask a question](https://github.com/orgs/mesh-fire-detection/discussions)
+**[Pick a task](https://github.com/search?q=repo%3Amesh-fire-detection%2Fweb+repo%3Amesh-fire-detection%2Fdiscussions+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22help+wanted%22&type=issues)** · [Project roadmap](https://github.com/mesh-fire-detection/discussions/blob/main/ROADMAP.md) · [Ask a question](https://github.com/orgs/mesh-fire-detection/discussions)
 
-**Primary maintainers:** [@wm6000](https://github.com/wm6000) and [@mpakunderscore](https://github.com/mpakunderscore). Either maintainer can assign an issue or help you find a reviewer.
+**Primary maintainers:** [@wm6000](https://github.com/wm6000) and [@mpakunderscore](https://github.com/mpakunderscore). Either maintainer can help you find a reviewer.
 
 ## Make your first contribution
 
 1. Choose an unassigned issue marked `help wanted`. Look for `good first issue` if you are new. Check the issue comments for anyone who has already volunteered.
-2. Comment that you would like to take it. A maintainer assigns the issue so others can see who is working on it.
+2. Comment `/claim` on its own. The bot assigns the available task to you and confirms on the issue. You can start immediately. If someone else already holds it, the bot tells you.
 3. For code or design changes, open a pull request in the repository that owns the files. Link the issue and describe how you checked the change. For research or bench work, post the sources, measurements, or photos requested in the issue. Include the revisions you tested.
-4. Ask for review when the acceptance criteria are met. If you need help or want to hand the task back, leave a note on the issue.
+4. Ask for review when the acceptance criteria are met. If you need help, ask on the issue. To hand the task back, leave any useful findings and comment `/unclaim` on its own.
 
 | Area | Start here |
 | --- | --- |
