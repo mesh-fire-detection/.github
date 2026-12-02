@@ -1,0 +1,52 @@
+name: Handle a volunteer claim
+on:
+    workflow_call:
+
+permissions:
+    issues: write
+
+jobs:
+    claim:
+        if: >-
+            github.event_name == 'issue_comment' &&
+            github.event.action == 'created' &&
+            !github.event.issue.pull_request &&
+            (github.event.comment.body == '/claim' || github.event.comment.body == '/unclaim')
+        runs-on: ubuntu-latest
+        concurrency:
+            group: volunteer-claim-${{ github.event.issue.number }}
+            queue: max
+        steps:
+            - name: Update this issue's assignment
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  number=$(jq -r '.issue.number' "$GITHUB_EVENT_PATH")
+                  volunteer=$(jq -r '.comment.user.login' "$GITHUB_EVENT_PATH")
+                  command=$(jq -r '.comment.body | ascii_downcase' "$GITHUB_EVENT_PATH")
+                  issue="repos/$GITHUB_REPOSITORY/issues/$number"
+                  current=$(gh api "$issue")
+                  assigned=$(jq -r --arg user "$volunteer" 'any(.assignees[]; .login == $user)' <<< "$current")
+                  if [[ "$command" == /unclaim ]]; then
+                      if [[ "$assigned" == true ]]; then
+                          gh api --method DELETE "$issue/assignees" -f "assignees[]=$volunteer" --silent
+                          reply="@$volunteer released the task."
+                      else
+                          reply="@$volunteer, you have no assignment to release here."
+                      fi
+                  elif [[ "$assigned" == true ]]; then
+                      reply="@$volunteer, this task is already assigned to you."
+                  elif [[ $(jq -r '.state' <<< "$current") != open ]]; then
+                      reply="This issue is closed. Choose an open task to claim."
+                  elif [[ $(jq '.assignees | length' <<< "$current") -gt 0 ]]; then
+                      reply="This task already has an assignee. You can coordinate with them here."
+                  elif ! jq -e 'any(.labels[]; .name == "help wanted")' <<< "$current" >/dev/null; then
+                      reply="Self-service claims are available on issues labeled **help wanted**."
+                  else
+                      result=$(gh api "$issue/assignees" -f "assignees[]=$volunteer")
+                      jq -e --arg user "$volunteer" 'any(.assignees[]; .login == $user)' <<< "$result" >/dev/null
+                      reply="@$volunteer, this task is yours. Post your result here or link your pull request. Comment /unclaim if you need to hand it back."
+                  fi
+                  gh api "$issue/comments" -f "body=$reply" --silent
