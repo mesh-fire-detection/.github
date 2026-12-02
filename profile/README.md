@@ -1,0 +1,21 @@
+# Mesh Fire Detection
+
+We are building an experimental, open-source network for wildfire detection. Contributors help with the website, backend, radio firmware, electronics, and mechanical design.
+
+**[Pick a task](https://github.com/search?q=org%3Amesh-fire-detection+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22help+wanted%22&type=issues)** · [Project roadmap](https://github.com/mesh-fire-detection/discussions/blob/main/ROADMAP.md) · [Ask a question](https://github.com/orgs/mesh-fire-detection/discussions)
+
+## Make your first contribution
+
+1. Choose an unassigned issue marked `help wanted`. Look for `good first issue` if you are new. Check the issue comments for anyone who has already volunteered.
+2. Comment that you would like to take it. A maintainer assigns the issue so others can see who is working on it.
+3. For code or design changes, open a pull request in the repository that owns the files. Link the issue and describe how you checked the change. For research or bench work, post the sources, measurements, or photos requested in the issue. Include the revisions you tested.
+4. Ask for review when the acceptance criteria are met. If you need help or want to hand the task back, leave a note on the issue.
+
+| Area | Start here |
+| --- | --- |
+| Website | [Web contributor guide](https://github.com/mesh-fire-detection/web/blob/main/.github/CONTRIBUTING.md) |
+| Backend | [Backend setup and development](https://github.com/mesh-fire-detection/backend#readme) |
+| Firmware | [Sensor build and host tests](https://github.com/mesh-fire-detection/firmware/blob/main/MESH_FIRE_DETECTION.md). Track public firmware work in [project issues](https://github.com/mesh-fire-detection/discussions/issues). |
+| Hardware and mechanical design | [Project issues](https://github.com/mesh-fire-detection/discussions/issues). For a new board, enclosure, or fit question, describe the node revision and include dimensions or photos where available. |
+
+For a change that spans repositories, start with one [project issue](https://github.com/mesh-fire-detection/discussions/issues) and link the component work there. The [roadmap](https://github.com/mesh-fire-detection/discussions/blob/main/ROADMAP.md) explains how the team tracks those outcomes.
