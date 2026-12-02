@@ -4,6 +4,8 @@ We are building an experimental, open-source network for wildfire detection. Con
 
 **[Pick a task](https://github.com/search?q=org%3Amesh-fire-detection+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22help+wanted%22&type=issues)** · [Project roadmap](https://github.com/mesh-fire-detection/discussions/blob/main/ROADMAP.md) · [Ask a question](https://github.com/orgs/mesh-fire-detection/discussions)
 
+**Primary maintainers:** [@wm6000](https://github.com/wm6000) and [@mpakunderscore](https://github.com/mpakunderscore). Either maintainer can assign an issue or help you find a reviewer.
+
 ## Make your first contribution
 
 1. Choose an unassigned issue marked `help wanted`. Look for `good first issue` if you are new. Check the issue comments for anyone who has already volunteered.
