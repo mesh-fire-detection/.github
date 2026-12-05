@@ -1,0 +1,34 @@
+name: Volunteer claims
+description: >-
+    /claim and /unclaim on help-wanted issues, claims by pull request, and a daily sweep that
+    frees claims with no progress for 72 hours. The logic is in claim.js beside this file.
+
+# Use it from a workflow in each repository with claimable issues, pinned to a commit of this
+# repository, as the callers' volunteer-claims.yml does. The workflow needs these permissions:
+#   contents: read, issues: write, pull-requests: write
+inputs:
+    dry-run:
+        description: For the sweep only, report what would be freed without changing anything.
+        required: false
+        default: 'false'
+
+runs:
+    using: composite
+    steps:
+        - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+          env:
+              CLAIM_SCRIPT: ${{ github.action_path }}/claim.js
+              DRY_RUN: ${{ inputs.dry-run }}
+          with:
+              script: |
+                  const claim = require(process.env.CLAIM_SCRIPT);
+                  if (context.eventName === 'issue_comment') {
+                      core.info(`Comment: ${await claim.handleComment({ github, context })}`);
+                  } else if (context.eventName === 'pull_request_target') {
+                      const claimed = await claim.handlePull({ github, context });
+                      core.info(`Claimed: ${claimed.join(', ') || 'none'}`);
+                  } else {
+                      const dryRun = process.env.DRY_RUN === 'true';
+                      const released = await claim.sweep({ github, context, dryRun });
+                      core.info(`${dryRun ? 'Would release' : 'Released'}: ${released.join(', ') || 'none'}`);
+                  }
