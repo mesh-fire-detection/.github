@@ -9,7 +9,7 @@ const REPO = 'mesh-fire-detection/discussions';
 const MAINTAINERS = new Set(['wm6000', 'mpakunderscore']);
 
 // A fake of the parts of Octokit the bot uses, over one repository's issues.
-function fake({ issues = {}, timelines = {}, pulls = {} } = {}) {
+function fake({ issues = {}, timelines = {}, pulls = {}, drafts = {} } = {}) {
     const calls = [];
     const comments = [];
     const reactions = [];
@@ -30,7 +30,9 @@ function fake({ issues = {}, timelines = {}, pulls = {} } = {}) {
                 }),
             },
             pulls: {
-                get: async ({ owner, repo, pull_number }) => ({ data: { head: { sha: `${owner}/${repo}/${pull_number}` } } }),
+                get: async ({ owner, repo, pull_number }) => ({
+                    data: { draft: drafts[`${owner}/${repo}/${pull_number}`] ?? true, head: { sha: `${owner}/${repo}/${pull_number}` } },
+                }),
             },
             issues: {
                 get: async ({ issue_number }) => {
@@ -183,7 +185,7 @@ test('sweep dry run changes nothing', async () => {
     assert.equal(gh.comments.length, 0);
 });
 
-test('a linked PR in another repo keeps the claim for 14 days after its last push', async () => {
+test('a linked draft PR in another repo keeps the claim for 72 h after its last push', async () => {
     const i = issue(17, { labels: ['help wanted', 'in progress'], assignees: ['vol'] });
     const pr = xref('mesh-fire-detection/firmware', 40, 'Run host tests on sensor PRs', `Fixes ${REPO}#17`);
     const pushed = new Date(T0 + 100 * HOUR).toISOString();
@@ -191,10 +193,23 @@ test('a linked PR in another repo keeps the claim for 14 days after its last pus
         issues: { 17: i },
         timelines: { 17: [labeled(0), pr] },
         pulls: { 'mesh-fire-detection/firmware#sha:mesh-fire-detection/firmware/40': pushed },
+        drafts: { 'mesh-fire-detection/firmware/40': true },
     });
-    assert.deepEqual(await claim.sweep({ github: gh, context: ctx, now: T0 + 300 * HOUR }), []);
-    assert.deepEqual(await claim.sweep({ github: gh, context: ctx, now: T0 + (100 + 14 * 24 + 1) * HOUR }), [17]);
-    assert.match(gh.comments[0][1], /Nothing has been pushed for 14 days/);
+    assert.deepEqual(await claim.sweep({ github: gh, context: ctx, now: T0 + 160 * HOUR }), []);
+    assert.deepEqual(await claim.sweep({ github: gh, context: ctx, now: T0 + 173 * HOUR }), [17]);
+    assert.match(gh.comments[0][1], /Nothing has been pushed to the draft PR in 72 h/);
+});
+
+test('a PR that is ready for review holds the claim however long review takes', async () => {
+    const i = issue(17, { labels: ['help wanted', 'in progress'], assignees: ['vol'] });
+    const pr = xref('mesh-fire-detection/web', 41, 'Fix the map', `Fixes ${REPO}#17`);
+    const gh = fake({
+        issues: { 17: i },
+        timelines: { 17: [labeled(0), pr] },
+        pulls: { 'mesh-fire-detection/web#sha:mesh-fire-detection/web/41': new Date(T0).toISOString() },
+        drafts: { 'mesh-fire-detection/web/41': false },
+    });
+    assert.deepEqual(await claim.sweep({ github: gh, context: ctx, now: T0 + 999 * HOUR }), []);
 });
 
 test('a passing mention in a PR does not count as a link', () => {

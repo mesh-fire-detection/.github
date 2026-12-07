@@ -5,11 +5,11 @@
 // - `/unclaim` releases it (the claimant or a maintainer).
 // - A pull request that references an issue in its own repository (`<summary> (#N)` in the
 //   title, `Fixes #N` in the body) claims it the same way.
-// - A daily sweep frees a claim that has had no progress for 72 hours. Progress is a linked open
-//   pull request (from any repository in the organization) or a comment by the claimant on the
-//   issue, because work tracked in `discussions` is often a bench test or research posted on
-//   the issue itself. Once a pull request is linked, the claim lapses after 14 days without
-//   pushes to it.
+// - A daily sweep frees a claim that has had no progress for 72 hours. Progress is a push to a
+//   linked draft pull request (from any repository in the organization) or a comment by the
+//   claimant on the issue, because work tracked in the hub is often a bench test or research
+//   posted on the issue itself.
+// - A linked pull request that is ready for review never lapses: the wait is the maintainers'.
 // - Issues a maintainer is assigned to are never freed automatically.
 //
 // Adapted from SolidCraft's scripts/claim/claim.js (tangency-labs/solidcraft, MIT OR Apache-2.0).
@@ -21,7 +21,6 @@ const LABEL_COLOR = 'fbca04';
 const LABEL_DESCRIPTION = 'Someone has claimed this and is working on it';
 const READY_LABEL = 'help wanted';
 const CLAIM_HOURS = 72;
-const PR_IDLE_DAYS = 14;
 const HOUR = 3600 * 1000;
 const BOT = 'github-actions[bot]';
 const MAX_REFS = 5;
@@ -144,11 +143,12 @@ function recordedClaimant(timeline) {
     return who;
 }
 
-async function lastPush(github, pr) {
+// A linked pull request's state: whether it is still a draft, and when it was last pushed.
+async function pullState(github, pr) {
     const [owner, repo] = pr.repo.split('/');
     const { data } = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
     const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: data.head.sha });
-    return new Date(commit.commit.committer.date).getTime();
+    return { draft: Boolean(data.draft), pushed: new Date(commit.commit.committer.date).getTime() };
 }
 
 // Where a claim stands: when it lapses, and whether it may be released now.
@@ -160,26 +160,26 @@ async function claimStatus(github, context, issue, now, timeline) {
     }
     since = new Date(since || issue.updated_at).getTime();
 
+    // A pull request waiting for review holds the claim; a draft's pushes count as progress.
     const pulls = linkedPulls(events, context, issue.number);
-    if (pulls.length > 0) {
-        let newest = 0;
-        for (const pr of pulls) newest = Math.max(newest, await lastPush(github, pr));
-        const expires = Math.max(since, newest) + PR_IDLE_DAYS * 24 * HOUR;
-        return { pulls, expires, release: now >= expires, reason: 'idle PR' };
+    let progress = since;
+    for (const pr of pulls) {
+        const state = await pullState(github, pr);
+        if (!state.draft) return { pulls, expires: Infinity, release: false, reason: 'in review' };
+        progress = Math.max(progress, state.pushed);
     }
 
-    // No pull request: the claimant's own comments on the issue count as progress.
+    // The claimant's own comments on the issue count as progress too.
     const claimants = new Set((issue.assignees || []).map((a) => a.login));
     const recorded = recordedClaimant(events);
     if (recorded) claimants.add(recorded);
-    let progress = since;
     for (const ev of events) {
         if (ev.event !== 'commented' || !ev.user || !claimants.has(ev.user.login)) continue;
         if (parseCommand(ev.body)) continue; // `/claim` itself is not progress
         progress = Math.max(progress, new Date(ev.created_at).getTime());
     }
     const expires = progress + CLAIM_HOURS * HOUR;
-    return { pulls, expires, release: now >= expires, reason: 'no progress' };
+    return { pulls, expires, release: now >= expires, reason: pulls.length ? 'idle draft' : 'no progress' };
 }
 
 async function react(github, context, content) {
@@ -245,7 +245,11 @@ async function claim(github, context, now) {
             }
             await react(github, context, 'eyes');
             const who = assignees.length ? assignees.map((a) => '@' + a).join(', ') + ' has' : 'Someone has';
-            const when = status ? ` The claim lapses on ${fmt(status.expires)} unless there is progress.` : '';
+            const when = !status
+                ? ''
+                : status.reason === 'in review'
+                  ? ' Its pull request is waiting for review.'
+                  : ` The claim lapses on ${fmt(status.expires)} unless there is progress.`;
             await comment(github, context, n, `${who} claimed this already. You can coordinate with them here.${when}`);
             return 'held';
         }
@@ -373,7 +377,8 @@ async function handlePull({ github, context }) {
             github,
             context,
             n,
-            `Claimed by @${author} through #${pull.number}. The claim lapses after ${PR_IDLE_DAYS} days without pushes.`,
+            `Claimed by @${author} through #${pull.number}. While it is a draft, the claim lapses after ` +
+                `${CLAIM_HOURS} h without a push or a progress update here; once it is ready for review, it holds.`,
         );
         claimed.push(n);
     }
@@ -407,7 +412,7 @@ async function sweep({ github, context, now = Date.now(), dryRun = false }) {
             issue.number,
             status.reason === 'no progress'
                 ? `No draft PR or progress update in ${CLAIM_HOURS} h, so this one is free again. Anyone can \`/claim\` it.`
-                : `Nothing has been pushed for ${PR_IDLE_DAYS} days, so this one is free again. Anyone can \`/claim\` it.`,
+                : `Nothing has been pushed to the draft PR in ${CLAIM_HOURS} h, so this one is free again. Anyone can \`/claim\` it.`,
         );
     }
     return released;
@@ -416,7 +421,6 @@ async function sweep({ github, context, now = Date.now(), dryRun = false }) {
 module.exports = {
     LABEL,
     CLAIM_HOURS,
-    PR_IDLE_DAYS,
     parseCommand,
     referencedIssues,
     linkedPulls,
