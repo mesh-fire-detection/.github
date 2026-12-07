@@ -1,0 +1,55 @@
+name: Ready to merge
+description: >-
+    A maintainer adds the `ready to merge` label and GitHub merges the pull request by itself once
+    every rule on main passes. Removing the label stops it. The logic is in merge.js beside this file.
+
+# Use it from each repository's ready-to-merge.yml, pinned to a commit of this repository:
+#
+#   name: Ready to merge
+#   on:
+#       pull_request_target:
+#           types: [labeled, unlabeled]
+#   permissions: {}
+#   jobs:
+#       merge:
+#           if: github.event.label.name == 'ready to merge'
+#           runs-on: ubuntu-latest
+#           steps:
+#               - id: app
+#                 uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+#                 with:
+#                     app-id: ${{ vars.MERGE_APP_ID }}
+#                     private-key: ${{ secrets.MERGE_APP_PRIVATE_KEY }}
+#               - uses: mesh-fire-detection/.github/actions/ready-to-merge@<commit>
+#                 with:
+#                     token: ${{ steps.app.outputs.token }}
+#
+# pull_request_target runs this repository's workflow, never the pull request's code, so a label
+# on a fork's pull request is handled safely. The token must be the org merge app's (repository
+# permissions: contents, pull requests and issues write; members read): a merge made with
+# GITHUB_TOKEN starts no workflows, so main would get no `ci` run for the commit a release tags.
+inputs:
+    token:
+        description: A token for the org's merge app, from actions/create-github-app-token.
+        required: true
+    merge-method:
+        description: squash or merge.
+        required: false
+        default: squash
+
+runs:
+    using: composite
+    steps:
+        - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+          env:
+              MERGE_SCRIPT: ${{ github.action_path }}/merge.js
+              MERGE_METHOD: ${{ inputs.merge-method }}
+          with:
+              github-token: ${{ inputs.token }}
+              script: |
+                  const merge = require(process.env.MERGE_SCRIPT);
+                  const result =
+                      context.payload.action === 'unlabeled'
+                          ? await merge.handleUnlabeled({ github, context })
+                          : await merge.handleLabeled({ github, context, method: process.env.MERGE_METHOD });
+                  core.info(`Ready to merge: ${result}`);
