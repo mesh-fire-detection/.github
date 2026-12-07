@@ -26,7 +26,7 @@ description: >-
 #
 # pull_request_target runs this repository's workflow, never the pull request's code, so a label
 # on a fork's pull request is handled safely. The token must be the org merge app's (repository
-# permissions: contents, pull requests and issues write; members read): a merge made with
+# permissions: contents, pull requests and issues write): a merge made with
 # GITHUB_TOKEN starts no workflows, so main would get no `ci` run for the commit a release tags.
 inputs:
     token:
