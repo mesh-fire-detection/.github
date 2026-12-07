@@ -9,7 +9,8 @@ We are building an experimental, open-source network for wildfire detection. Con
 ## Make your first contribution
 
 1. Choose an unassigned issue marked `help wanted`. Look for `good first issue` if you are new. Check the issue comments for anyone who has already volunteered.
-2. Comment `/claim` on its own. The bot assigns the available task to you and confirms on the issue. You can start immediately. If someone else already holds it, the bot tells you.
+2. Comment `/claim` on its own. The bot assigns the task to you, labels it `in progress` and confirms on the issue. You can start immediately. If someone else already holds it, the bot tells you when their claim lapses. Opening a pull request in the same repository with `(#N)` in its title or `Fixes #N` in its body claims the issue too.
+   **Claims run on a clock.** Within 72 hours, open a draft pull request that references the issue, or post your progress on the issue. A claim with no progress for 72 hours is freed by a daily sweep. While your pull request is a draft, each push counts as progress; once you mark it ready for review, the claim holds until it is merged or closed. Issues a maintainer has taken are never freed automatically.
 3. For code or design changes, open a pull request in the repository that owns the files. Link the issue and describe how you checked the change. For research or bench work, post the sources, measurements, or photos requested in the issue. Include the revisions you tested.
 4. Ask for review when the acceptance criteria are met. If you need help, ask on the issue. To hand the task back, leave any useful findings and comment `/unclaim` on its own.
 
