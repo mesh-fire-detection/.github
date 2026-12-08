@@ -75,8 +75,9 @@ async function handleLabeled({ github, context, method = 'squash' }) {
             { id: pull.node_id, mergeMethod },
         );
     } catch (e) {
-        // Every rule already passes, so GitHub will not queue it: merge now.
-        if (!/clean status|is in clean status/i.test(String(e.message))) throw e;
+        // Every required rule already passes, so GitHub will not queue it: merge now. "unstable" means
+        // only a check that is not required (CodeRabbit, say) is pending or failing.
+        if (!/is in (clean|unstable) status/i.test(String(e.message))) throw e;
         await github.rest.pulls.merge({ ...repoArgs(context), pull_number: pull.number, merge_method: method });
         return 'merged';
     }
