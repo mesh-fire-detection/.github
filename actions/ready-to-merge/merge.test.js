@@ -10,6 +10,9 @@ function fake({ graphqlError } = {}) {
     const github = {
         log,
         graphql: async (query, vars) => {
+            // @octokit/graphql rejects these variable names; the real client would throw.
+            for (const name of ['method', 'query', 'url', 'headers', 'request', 'mediaType', 'baseUrl'])
+                if (vars && name in vars) throw new Error(`"${name}" cannot be used as variable name`);
             log.push(['graphql', query.includes('enable') ? 'enable' : 'disable', vars]);
             if (graphqlError) throw new Error(graphqlError);
         },
@@ -43,14 +46,14 @@ function ctx({ actor = 'wm6000', label = 'ready to merge', draft = false } = {})
 test('a maintainer label turns on auto-merge, squash by default', async () => {
     const gh = fake();
     assert.equal(await merge.handleLabeled({ github: gh, context: ctx() }), 'auto-merge on');
-    assert.deepEqual(gh.log[0], ['graphql', 'enable', { id: 'PR_x', method: 'SQUASH' }]);
+    assert.deepEqual(gh.log[0], ['graphql', 'enable', { id: 'PR_x', mergeMethod: 'SQUASH' }]);
     assert.match(gh.log[1][1], /merges by itself once `ci` passes/);
 });
 
 test('a merge commit can be chosen instead', async () => {
     const gh = fake();
     await merge.handleLabeled({ github: gh, context: ctx(), method: 'merge' });
-    assert.equal(gh.log[0][2].method, 'MERGE');
+    assert.equal(gh.log[0][2].mergeMethod, 'MERGE');
 });
 
 test('a label from a volunteer is removed', async () => {
