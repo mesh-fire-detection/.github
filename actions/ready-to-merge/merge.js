@@ -69,10 +69,10 @@ async function handleLabeled({ github, context, method = 'squash' }) {
     if (!mergeMethod) throw new Error(`merge-method must be squash or merge, not ${method}`);
     try {
         await github.graphql(
-            `mutation($id: ID!, $method: PullRequestMergeMethod!) {
-                enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $method }) { clientMutationId }
+            `mutation($id: ID!, $mergeMethod: PullRequestMergeMethod!) {
+                enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $mergeMethod }) { clientMutationId }
             }`,
-            { id: pull.node_id, method: mergeMethod },
+            { id: pull.node_id, mergeMethod },
         );
     } catch (e) {
         // Every rule already passes, so GitHub will not queue it: merge now.
