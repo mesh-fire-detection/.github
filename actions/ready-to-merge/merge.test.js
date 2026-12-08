@@ -75,6 +75,17 @@ test('a pull request whose rules already pass is merged at once', async () => {
     assert.deepEqual(gh.log.at(-1), ['merge', 'squash']);
 });
 
+test('a pull request with only an optional check pending is merged at once', async () => {
+    const gh = fake({ graphqlError: 'Pull request Pull request is in unstable status' });
+    assert.equal(await merge.handleLabeled({ github: gh, context: ctx() }), 'merged');
+});
+
+test('a pull request still blocked by a rule is left alone', async () => {
+    const gh = fake({ graphqlError: 'Pull request Pull request is in blocked status' });
+    await assert.rejects(merge.handleLabeled({ github: gh, context: ctx() }));
+    assert.ok(!gh.log.some(([k]) => k === 'merge'));
+});
+
 test('other labels are ignored', async () => {
     const gh = fake();
     assert.equal(await merge.handleLabeled({ github: gh, context: ctx({ label: 'bug' }) }), 'skip');
